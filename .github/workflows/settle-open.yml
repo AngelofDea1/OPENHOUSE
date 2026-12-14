@@ -18,6 +18,6 @@ jobs:
             echo "SETTLER_URL or ADMIN_TOKEN not set; skipping."
             exit 0
           fi
-          curl -sfS -X POST "${SETTLER_URL%/}/api/admin/settle-open" \
+          curl -sS --fail-with-body -X POST "${SETTLER_URL%/}/api/admin/settle-open" \
             -H "Authorization: Bearer ${ADMIN_TOKEN}" \
             -H "Content-Type: application/json"

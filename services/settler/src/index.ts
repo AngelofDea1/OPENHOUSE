@@ -32,7 +32,16 @@ function loadSecrets() {
   try { return { kp: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(sk))), master: Buffer.from(master) }; } catch { return null; }
 }
 const secrets = loadSecrets();
-const conn = new Connection(RPC, 'confirmed');
+let conn = new Connection(RPC, 'confirmed');
+
+/**
+ * Backup RPC for when the main one runs out of its plan's quota (HTTP 429, "max usage reached").
+ * On devnet it defaults to the public devnet RPC. On mainnet there is no default: set SOLANA_RPC_FALLBACK_URL yourself.
+ * The backup gets the same cluster check as the main RPC before anything is signed through it.
+ */
+const FALLBACK_RPC = (env('SOLANA_RPC_FALLBACK_URL', CLUSTER === 'devnet' ? 'https://api.devnet.solana.com' : '') || '').trim();
+let onFallback = false;
+const isQuotaError = (e: unknown) => /\b429\b|max usage|too many requests/i.test(String((e as any)?.message ?? e));
 const oh = new OpenHouse(PROGRAM?.trim() || undefined);
 
 /** per bet seed, never stored. Losing the master secret means losing the ability to settle, so back it up. */
@@ -114,7 +123,14 @@ app.use(cors({ origin: ORIGINS.length ? ORIGINS : false, methods: ['GET', 'POST'
 const pk = (v: unknown) => { try { return new PublicKey(String(v)); } catch { return null; } };
 const fail = (res: express.Response, code: number, error: string) => res.status(code).json({ ok: false, error });
 const wrap = (fn: express.RequestHandler): express.RequestHandler => (req, res, next) =>
-  Promise.resolve(fn(req, res, next)).catch((e) => { console.error(e); fail(res, 500, explainError(e)); });
+  Promise.resolve(fn(req, res, next)).catch((e) => { noteRpcError(e); console.error(e); fail(res, 500, explainError(e)); });
+
+/** The RPC must be on the cluster we think it is on. Checked before anything is signed, and again before switching RPCs. */
+let clusterOk = false;
+/** A quota error from the main RPC makes the next request re-run the cluster check, which then moves to the backup. */
+function noteRpcError(e: unknown) {
+  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
+}
 
 app.use((req, res, next) => {
   if (req.path === '/health' || req.path === '/api/health') return next();
@@ -122,11 +138,20 @@ app.use((req, res, next) => {
   next();
 });
 
-/** The RPC must be on the cluster we think it is on. Checked once, before anything is signed. */
-let clusterOk = false;
 app.use(wrap(async (req, res, next) => {
   if (clusterOk || req.path === '/health' || req.path === '/api/health') return next();
-  const g = await conn.getGenesisHash();
+  let g: string;
+  try {
+    g = await conn.getGenesisHash();
+  } catch (e) {
+    if (onFallback || !FALLBACK_RPC || FALLBACK_RPC === RPC || !isQuotaError(e)) throw e;
+    const alt = new Connection(FALLBACK_RPC, 'confirmed');
+    if ((await alt.getGenesisHash()) !== GENESIS[CLUSTER]) return fail(res, 503, `Backup RPC is not on ${CLUSTER}, refusing to sign`);
+    console.warn('Main RPC is out of quota (429); using the backup RPC until this instance restarts');
+    conn = alt;
+    onFallback = true;
+    g = GENESIS[CLUSTER];
+  }
   if (g !== GENESIS[CLUSTER]) return fail(res, 503, `RPC is not on ${CLUSTER}, refusing to sign`);
   clusterOk = true;
   next();
@@ -600,6 +625,7 @@ app.all(['/admin/settle-open', '/api/admin/settle-open'], wrap(async (req, res) 
         }
       }
     } catch (e) {
+      noteRpcError(e);
       console.error('settle-open error', explainError(e));
       errors++;
     }

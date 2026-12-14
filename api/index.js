@@ -87686,6 +87686,9 @@ function loadSecrets() {
 }
 var secrets = loadSecrets();
 var conn = new import_web32.Connection(RPC, "confirmed");
+var FALLBACK_RPC = (env("SOLANA_RPC_FALLBACK_URL", CLUSTER === "devnet" ? "https://api.devnet.solana.com" : "") || "").trim();
+var onFallback = false;
+var isQuotaError = (e) => /\b429\b|max usage|too many requests/i.test(String(e?.message ?? e));
 var oh = new OpenHouse(PROGRAM?.trim() || void 0);
 var seedFor = (index) => {
   const b = Buffer.alloc(8);
@@ -87767,6 +87770,7 @@ var pk = (v) => {
 };
 var fail = (res, code, error) => res.status(code).json({ ok: false, error });
 var wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch((e) => {
+  noteRpcError(e);
   console.error(e);
   fail(res, 500, explainError(e));
 });
@@ -87776,9 +87780,23 @@ app.use((req, res, next) => {
   next();
 });
 var clusterOk = false;
+function noteRpcError(e) {
+  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
+}
 app.use(wrap(async (req, res, next) => {
   if (clusterOk || req.path === "/health" || req.path === "/api/health") return next();
-  const g = await conn.getGenesisHash();
+  let g;
+  try {
+    g = await conn.getGenesisHash();
+  } catch (e) {
+    if (onFallback || !FALLBACK_RPC || FALLBACK_RPC === RPC || !isQuotaError(e)) throw e;
+    const alt = new import_web32.Connection(FALLBACK_RPC, "confirmed");
+    if (await alt.getGenesisHash() !== GENESIS[CLUSTER]) return fail(res, 503, `Backup RPC is not on ${CLUSTER}, refusing to sign`);
+    console.warn("Main RPC is out of quota (429); using the backup RPC until this instance restarts");
+    conn = alt;
+    onFallback = true;
+    g = GENESIS[CLUSTER];
+  }
   if (g !== GENESIS[CLUSTER]) return fail(res, 503, `RPC is not on ${CLUSTER}, refusing to sign`);
   clusterOk = true;
   next();
@@ -88262,6 +88280,7 @@ app.all(["/admin/settle-open", "/api/admin/settle-open"], wrap(async (req, res) 
         }
       }
     } catch (e) {
+      noteRpcError(e);
       console.error("settle-open error", explainError(e));
       errors++;
     }
