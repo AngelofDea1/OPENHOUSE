@@ -87774,15 +87774,15 @@ var wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
   console.error(e);
   fail(res, 500, explainError(e));
 });
+var clusterOk = false;
+function noteRpcError(e) {
+  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
+}
 app.use((req, res, next) => {
   if (req.path === "/health" || req.path === "/api/health") return next();
   if (!secrets) return fail(res, 503, "Settler is not configured");
   next();
 });
-var clusterOk = false;
-function noteRpcError(e) {
-  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
-}
 app.use(wrap(async (req, res, next) => {
   if (clusterOk || req.path === "/health" || req.path === "/api/health") return next();
   let g;
