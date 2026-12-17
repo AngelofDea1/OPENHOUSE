@@ -5,7 +5,8 @@
 import express from 'express';
 import cors from 'cors';
 import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { Connection, Keypair, PublicKey, Transaction, sendAndConfirmTransaction, ComputeBudgetProgram } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey, Transaction, ComputeBudgetProgram } from '@solana/web3.js';
+import { createFallbackFetch, sendAndConfirm, Lru } from './rpc';
 import {
   OpenHouse, decodeConfig, decodePlayer, decodeCommitment, parseSettled,
   gameKind, isMultistepGame, resolveFromDraws, u32s, winPayout, explainError, hex, fromHex,
@@ -32,16 +33,30 @@ function loadSecrets() {
   try { return { kp: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(sk))), master: Buffer.from(master) }; } catch { return null; }
 }
 const secrets = loadSecrets();
-let conn = new Connection(RPC, 'confirmed');
 
 /**
- * Backup RPC for when the main one runs out of its plan's quota (HTTP 429, "max usage reached").
+ * Backup RPC for when the main one runs out of its plan's credits or rate limits us (HTTP 429).
  * On devnet it defaults to the public devnet RPC. On mainnet there is no default: set SOLANA_RPC_FALLBACK_URL yourself.
- * The backup gets the same cluster check as the main RPC before anything is signed through it.
+ * The switch happens inside fetch, so every call is covered, and the backup must be on the same cluster before it is used.
+ * web3.js's own 429 retry loop (up to ~8 s of waiting) is turned off so the switch is immediate.
  */
 const FALLBACK_RPC = (env('SOLANA_RPC_FALLBACK_URL', CLUSTER === 'devnet' ? 'https://api.devnet.solana.com' : '') || '').trim();
-let onFallback = false;
-const isQuotaError = (e: unknown) => /\b429\b|max usage|too many requests/i.test(String((e as any)?.message ?? e));
+const rpc = createFallbackFetch({ primary: RPC, fallback: FALLBACK_RPC, expectedGenesis: GENESIS[CLUSTER] ?? '' });
+const conn = new Connection(RPC, { commitment: 'confirmed', fetch: rpc.fetch as any, disableRetryOnRateLimit: true });
+const sendAndConfirmTransaction = (c: Connection, tx: Transaction, signers: Keypair[], _o?: unknown) => sendAndConfirm(c, tx, signers);
+/** Logs of transactions already read. Settled transactions never change. */
+const txLogs = new Lru<{ logMessages: string[]; blockTime: number | null; err: any }>(2000);
+async function getTxCached(sig: string) {
+  const hit = txLogs.get(sig);
+  if (hit) return hit;
+  const t = await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
+  if (!t) return null;
+  const v = { logMessages: t.meta?.logMessages ?? [], blockTime: t.blockTime ?? null, err: t.meta?.err ?? null };
+  txLogs.set(sig, v);
+  return v;
+}
+const cache = (res: express.Response, seconds: number, swr = seconds * 5) =>
+  res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${swr}`);
 const oh = new OpenHouse(PROGRAM?.trim() || undefined);
 
 /** per bet seed, never stored. Losing the master secret means losing the ability to settle, so back it up. */
@@ -123,14 +138,13 @@ app.use(cors({ origin: ORIGINS.length ? ORIGINS : false, methods: ['GET', 'POST'
 const pk = (v: unknown) => { try { return new PublicKey(String(v)); } catch { return null; } };
 const fail = (res: express.Response, code: number, error: string) => res.status(code).json({ ok: false, error });
 const wrap = (fn: express.RequestHandler): express.RequestHandler => (req, res, next) =>
-  Promise.resolve(fn(req, res, next)).catch((e) => { noteRpcError(e); console.error(e); fail(res, 500, explainError(e)); });
+  Promise.resolve(fn(req, res, next)).catch((e) => { console.error(e); fail(res, 500, explainError(e)); });
 
-/** The RPC must be on the cluster we think it is on. Checked before anything is signed, and again before switching RPCs. */
+/**
+ * The RPC must be on the cluster we think it is on. Checked before anything is signed. A check answered by the backup
+ * does not count for the main RPC, so it runs again on a later request until the main RPC has answered it.
+ */
 let clusterOk = false;
-/** A quota error from the main RPC makes the next request re-run the cluster check, which then moves to the backup. */
-function noteRpcError(e: unknown) {
-  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
-}
 
 app.use((req, res, next) => {
   if (req.path === '/health' || req.path === '/api/health') return next();
@@ -140,20 +154,9 @@ app.use((req, res, next) => {
 
 app.use(wrap(async (req, res, next) => {
   if (clusterOk || req.path === '/health' || req.path === '/api/health') return next();
-  let g: string;
-  try {
-    g = await conn.getGenesisHash();
-  } catch (e) {
-    if (onFallback || !FALLBACK_RPC || FALLBACK_RPC === RPC || !isQuotaError(e)) throw e;
-    const alt = new Connection(FALLBACK_RPC, 'confirmed');
-    if ((await alt.getGenesisHash()) !== GENESIS[CLUSTER]) return fail(res, 503, `Backup RPC is not on ${CLUSTER}, refusing to sign`);
-    console.warn('Main RPC is out of quota (429); using the backup RPC until this instance restarts');
-    conn = alt;
-    onFallback = true;
-    g = GENESIS[CLUSTER];
-  }
+  const g = await conn.getGenesisHash();
   if (g !== GENESIS[CLUSTER]) return fail(res, 503, `RPC is not on ${CLUSTER}, refusing to sign`);
-  clusterOk = true;
+  clusterOk = !rpc.onBackup;
   next();
 }));
 
@@ -164,7 +167,8 @@ app.get(['/chain/info', '/api/chain/info'], wrap(async (_q, res) => {
   const [cfg, bal] = await Promise.all([conn.getAccountInfo(oh.config()), conn.getBalance(secrets!.kp.publicKey)]);
   if (!cfg) return fail(res, 404, 'Program is not initialised on this cluster');
   const c = decodeConfig(cfg.data);
-  res.json({ ok: true, program: PROGRAM, settler: secrets!.kp.publicKey.toBase58(), settlerMatchesConfig: c.settler.equals(secrets!.kp.publicKey), settlerLamports: bal, paused: c.paused, minBet: c.minBet.toString(), kBps: c.kBps });
+  cache(res, 30);
+  res.json({ ok: true, rpc: rpc.onBackup ? 'backup' : 'main', program: PROGRAM, settler: secrets!.kp.publicKey.toBase58(), settlerMatchesConfig: c.settler.equals(secrets!.kp.publicKey), settlerLamports: bal, paused: c.paused, minBet: c.minBet.toString(), kBps: c.kBps });
 }));
 
 /** Commit a fresh seed for a player who has a funded account. Returns only the hash. */
@@ -251,60 +255,59 @@ app.post(['/bet/force-settle', '/api/bet/force-settle'], wrap(async (req, res) =
   });
 }));
 
-/** History from transaction logs, nothing is stored off chain. */
+/** History from transaction logs, nothing is stored off chain. Transactions already read are not read again. */
 app.get(['/bets', '/api/bets'], wrap(async (req, res) => {
   const wallet = pk(req.query.wallet);
   if (!wallet) return fail(res, 400, 'wallet is required');
+  if (limited('bets:' + (req.ip || 'anon'), 30, 60_000)) return fail(res, 429, 'Too many requests');
   const sigs = await conn.getSignaturesForAddress(oh.player(wallet), { limit: 25 });
   const out: any[] = [];
   for (const s of sigs) {
     if (s.err) continue;
-    const t = await conn.getTransaction(s.signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
-    for (const e of await parseSettled(t?.meta?.logMessages ?? []))
+    const t = await getTxCached(s.signature);
+    for (const e of await parseSettled(t?.logMessages ?? []))
       if (e.player === wallet.toBase58())
         out.push({ tx: s.signature, time: s.blockTime, game: e.gameId, amount: e.amount.toString(), payout: e.payout.toString(), nonce: e.nonce.toString(), serverSeed: hex(e.serverSeed), serverSeedHash: hex(e.serverSeedHash), clientSeed: hex(e.clientSeed), params: hex(e.params) });
   }
+  cache(res, 30);
   res.json({ ok: true, bets: out });
 }));
 
 const BASE58_SIG_RE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
-async function getTxWithRetry(sig: string) {
-  try {
-    return await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
-  } catch (e: any) {
-    if (String(e?.message || e).includes('429')) {
-      await sleep(700);
-      return await conn.getTransaction(sig, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 });
-    }
-    throw e;
-  }
-}
 
 app.get(['/rpc/tx', '/api/rpc/tx'], wrap(async (req, res) => {
   const sig = String(req.query.sig || '').trim();
   if (!BASE58_SIG_RE.test(sig)) return fail(res, 400, 'Invalid base58 signature');
   if (limited('rpc_tx:' + (req.ip || 'anon'), 30, 60_000)) return fail(res, 429, 'Too many requests');
-  const t = await getTxWithRetry(sig);
+  const t = await getTxCached(sig);
   if (!t) return fail(res, 404, 'Transaction not found');
-  res.json({ ok: true, logMessages: t.meta?.logMessages ?? [], blockTime: t.blockTime ?? null, err: t.meta?.err ?? null });
+  // A confirmed transaction never changes, so the CDN can keep the answer for a day.
+  res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, immutable');
+  res.json({ ok: true, logMessages: t.logMessages, blockTime: t.blockTime, err: t.err });
 }));
 
+/**
+ * Recent settlements. Always reads the newest 40 vault signatures, answers any smaller limit from that, and only fetches
+ * transactions it has not read before. The CDN keeps the answer for a minute, so most visits never reach the RPC.
+ */
+const FEED_N = 40;
 let _feedCache: { events: any[]; at: number } | null = null;
 app.get(['/feed', '/api/feed'], wrap(async (req, res) => {
   if (limited('feed:' + (req.ip || 'anon'), 30, 60_000)) return fail(res, 429, 'Too many requests');
-  const limit = Math.min(40, Math.max(1, parseInt(String(req.query.limit || '30'), 10) || 30));
-  if (_feedCache && Date.now() - _feedCache.at < 20_000) {
+  const limit = Math.min(FEED_N, Math.max(1, parseInt(String(req.query.limit || '30'), 10) || 30));
+  cache(res, 60);
+  if (_feedCache && Date.now() - _feedCache.at < 60_000) {
     return res.json({ ok: true, events: _feedCache.events.slice(0, limit), cached: true });
   }
-  const sigs = await conn.getSignaturesForAddress(oh.vault(), { limit });
+  const sigs = await conn.getSignaturesForAddress(oh.vault(), { limit: FEED_N });
   const okSigs = sigs.filter((s) => !s.err);
   const events: any[] = [];
   for (let i = 0; i < okSigs.length; i += 5) {
     const batch = okSigs.slice(i, i + 5);
-    const txs = await Promise.all(batch.map((s) => getTxWithRetry(s.signature).catch(() => null)));
+    const txs = await Promise.all(batch.map((s) => getTxCached(s.signature).catch(() => null)));
     for (let j = 0; j < batch.length; j++) {
       const t = txs[j];
-      const logs = t?.meta?.logMessages;
+      const logs = t?.logMessages;
       if (!logs) continue;
       for (const e of await parseSettled(logs)) {
         events.push({
@@ -325,6 +328,7 @@ app.get(['/feed', '/api/feed'], wrap(async (req, res) => {
 
 let _solPriceCache: { usd: number; source: string; at: number } | null = null;
 app.get(['/price/sol', '/api/price/sol'], wrap(async (_req, res) => {
+  cache(res, 60);
   if (_solPriceCache && Date.now() - _solPriceCache.at < 60_000) {
     return res.json(_solPriceCache);
   }
@@ -591,7 +595,10 @@ app.post(['/bet/step', '/api/bet/step'], wrap(async (req, res) => {
 app.all(['/admin/settle-open', '/api/admin/settle-open'], wrap(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'POST') return fail(res, 405, 'Method not allowed');
   if (!isAuthorizedCron(req.headers.authorization)) return fail(res, 401, 'Not allowed');
-  const accs = await conn.getProgramAccounts(oh.programId, { filters: [{ dataSize: PLAYER_SIZE }] });
+  // Only accounts with an open bet (byte 160 is the open bet's active flag), so the answer stays small.
+  const accs = await conn.getProgramAccounts(oh.programId, {
+    filters: [{ dataSize: PLAYER_SIZE }, { memcmp: { offset: 160, bytes: '2' } } /* base58 of the single byte 1 */],
+  });
   const now = Math.floor(Date.now() / 1000);
   let scanned = 0, settled = 0, forceSettled = 0, errors = 0;
   for (const a of accs) {
@@ -625,12 +632,11 @@ app.all(['/admin/settle-open', '/api/admin/settle-open'], wrap(async (req, res) 
         }
       }
     } catch (e) {
-      noteRpcError(e);
       console.error('settle-open error', explainError(e));
       errors++;
     }
   }
-  res.json({ ok: true, scanned, settled, forceSettled, errors });
+  res.json({ ok: true, scanned, settled, forceSettled, errors, rpc: rpc.onBackup ? 'backup' : 'main' });
 }));
 
 /** Cron target. Takes back rent from commitments that were used or went stale. Needs ADMIN_TOKEN or CRON_SECRET. */
@@ -646,7 +652,10 @@ function isAuthorizedCron(authHeader: string | undefined): boolean {
 app.all(['/admin/sweep', '/api/admin/sweep'], wrap(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'POST') return fail(res, 405, 'Method not allowed');
   if (!isAuthorizedCron(req.headers.authorization)) return fail(res, 401, 'Not allowed');
-  const accs = await conn.getProgramAccounts(oh.programId, { filters: [{ dataSize: 90 }] });
+  // Only this settler's commitments (bytes 8..40 hold the settler key).
+  const accs = await conn.getProgramAccounts(oh.programId, {
+    filters: [{ dataSize: 90 }, { memcmp: { offset: 8, bytes: secrets!.kp.publicKey.toBase58() } }],
+  });
   const now = Math.floor(Date.now() / 1000);
   let reclaimed = 0;
   for (const a of accs) {

@@ -18,7 +18,8 @@ async function main() {
     conn.getAccountInfo(oh.config()),
     conn.getAccountInfo(oh.vault()),
     conn.getBalance(oh.vault()),
-    conn.getProgramAccounts(new PublicKey(PROGRAM_ID), { filters: [{ dataSize: PLAYER_SIZE }] }),
+    // Only players with an open bet (byte 160 is its active flag; '2' is base58 for the byte 1).
+    conn.getProgramAccounts(new PublicKey(PROGRAM_ID), { filters: [{ dataSize: PLAYER_SIZE }, { memcmp: { offset: 160, bytes: '2' } }] }),
   ]);
 
   const failures = [];

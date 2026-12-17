@@ -21474,7 +21474,7 @@ var require_application = __commonJS({
     };
     app2.del = deprecate.function(app2.delete, "app.del: Use app.delete instead");
     app2.render = function render(name, options, callback) {
-      var cache2 = this.cache;
+      var cache3 = this.cache;
       var done = callback;
       var engines = this.engines;
       var opts = options;
@@ -21493,7 +21493,7 @@ var require_application = __commonJS({
         renderOptions.cache = this.enabled("view cache");
       }
       if (renderOptions.cache) {
-        view2 = cache2[name];
+        view2 = cache3[name];
       }
       if (!view2) {
         var View2 = this.get("view");
@@ -21509,7 +21509,7 @@ var require_application = __commonJS({
           return done(err);
         }
         if (renderOptions.cache) {
-          cache2[name] = view2;
+          cache3[name] = view2;
         }
       }
       tryRender(view2, renderOptions, done);
@@ -47803,7 +47803,7 @@ Message: ${transactionMessage}.
       }
       return signature2;
     }
-    function sleep2(ms2) {
+    function sleep3(ms2) {
       return new Promise((resolve2) => setTimeout(resolve2, ms2));
     }
     function encodeData(type, fields) {
@@ -48613,7 +48613,7 @@ Message: ${transactionMessage}.
           }));
           if (connection._rpcEndpoint.includes("solana.com")) {
             const REQUESTS_PER_SECOND = 4;
-            await sleep2(1e3 / REQUESTS_PER_SECOND);
+            await sleep3(1e3 / REQUESTS_PER_SECOND);
           }
           offset += chunkSize;
           array = array.slice(chunkSize);
@@ -49400,19 +49400,19 @@ Message: ${transactionMessage}.
     var RpcWebSocketClient = class extends rpcWebsockets.CommonClient {
       constructor(address, options, generate_request_id) {
         const webSocketFactory = (url) => {
-          const rpc = rpcWebsockets.WebSocket(url, {
+          const rpc2 = rpcWebsockets.WebSocket(url, {
             autoconnect: true,
             max_reconnects: 5,
             reconnect: true,
             reconnect_interval: 1e3,
             ...options
           });
-          if ("socket" in rpc) {
-            this.underlyingSocket = rpc.socket;
+          if ("socket" in rpc2) {
+            this.underlyingSocket = rpc2.socket;
           } else {
-            this.underlyingSocket = rpc;
+            this.underlyingSocket = rpc2;
           }
-          return rpc;
+          return rpc2;
         };
         super(webSocketFactory, address, options, generate_request_id);
         this.underlyingSocket = void 0;
@@ -49786,7 +49786,7 @@ Message: ${transactionMessage}.
               break;
             }
             console.error(`Server responded with ${res.status} ${res.statusText}.  Retrying after ${waitTime}ms delay...`);
-            await sleep2(waitTime);
+            await sleep3(waitTime);
             waitTime *= 2;
           }
           const text = await res.text();
@@ -50908,7 +50908,7 @@ Message: ${transactionMessage}.
             let currentBlockHeight = await checkBlockHeight();
             if (done) return;
             while (currentBlockHeight <= lastValidBlockHeight) {
-              await sleep2(1e3);
+              await sleep3(1e3);
               if (done) return;
               currentBlockHeight = await checkBlockHeight();
               if (done) return;
@@ -50980,7 +50980,7 @@ Message: ${transactionMessage}.
                 });
                 return;
               }
-              await sleep2(2e3);
+              await sleep3(2e3);
               if (done) return;
               currentNonceValue = await getCurrentNonceValue();
               if (done) return;
@@ -51008,7 +51008,7 @@ Message: ${transactionMessage}.
                 break;
               }
               if (status.context.slot < (outcome.slotInWhichNonceDidAdvance ?? minContextSlot)) {
-                await sleep2(400);
+                await sleep3(400);
                 continue;
               }
               signatureStatus = status;
@@ -52080,7 +52080,7 @@ Message: ${transactionMessage}.
       async _blockhashWithExpiryBlockHeight(disableCache) {
         if (!disableCache) {
           while (this._pollingBlockhash) {
-            await sleep2(100);
+            await sleep3(100);
           }
           const timeSinceFetch = Date.now() - this._blockhashInfo.lastFetch;
           const expired = timeSinceFetch >= BLOCKHASH_CACHE_TIMEOUT_MS;
@@ -52110,7 +52110,7 @@ Message: ${transactionMessage}.
               };
               return latestBlockhash;
             }
-            await sleep2(MS_PER_SLOT / 2);
+            await sleep3(MS_PER_SLOT / 2);
           }
           throw new Error(`Unable to obtain a new blockhash after ${Date.now() - startTime}ms`);
         } finally {
@@ -79362,7 +79362,7 @@ Message: ${transactionMessage}.
       }
       return signature2;
     }
-    function sleep2(ms2) {
+    function sleep3(ms2) {
       return new Promise((resolve2) => setTimeout(resolve2, ms2));
     }
     function encodeData(type, fields) {
@@ -80172,7 +80172,7 @@ Message: ${transactionMessage}.
           }));
           if (connection._rpcEndpoint.includes("solana.com")) {
             const REQUESTS_PER_SECOND = 4;
-            await sleep2(1e3 / REQUESTS_PER_SECOND);
+            await sleep3(1e3 / REQUESTS_PER_SECOND);
           }
           offset += chunkSize;
           array = array.slice(chunkSize);
@@ -80959,19 +80959,19 @@ Message: ${transactionMessage}.
     var RpcWebSocketClient = class extends rpcWebsockets.CommonClient {
       constructor(address, options, generate_request_id) {
         const webSocketFactory = (url) => {
-          const rpc = rpcWebsockets.WebSocket(url, {
+          const rpc2 = rpcWebsockets.WebSocket(url, {
             autoconnect: true,
             max_reconnects: 5,
             reconnect: true,
             reconnect_interval: 1e3,
             ...options
           });
-          if ("socket" in rpc) {
-            this.underlyingSocket = rpc.socket;
+          if ("socket" in rpc2) {
+            this.underlyingSocket = rpc2.socket;
           } else {
-            this.underlyingSocket = rpc;
+            this.underlyingSocket = rpc2;
           }
-          return rpc;
+          return rpc2;
         };
         super(webSocketFactory, address, options, generate_request_id);
         this.underlyingSocket = void 0;
@@ -81345,7 +81345,7 @@ Message: ${transactionMessage}.
               break;
             }
             console.error(`Server responded with ${res.status} ${res.statusText}.  Retrying after ${waitTime}ms delay...`);
-            await sleep2(waitTime);
+            await sleep3(waitTime);
             waitTime *= 2;
           }
           const text = await res.text();
@@ -82467,7 +82467,7 @@ Message: ${transactionMessage}.
             let currentBlockHeight = await checkBlockHeight();
             if (done) return;
             while (currentBlockHeight <= lastValidBlockHeight) {
-              await sleep2(1e3);
+              await sleep3(1e3);
               if (done) return;
               currentBlockHeight = await checkBlockHeight();
               if (done) return;
@@ -82539,7 +82539,7 @@ Message: ${transactionMessage}.
                 });
                 return;
               }
-              await sleep2(2e3);
+              await sleep3(2e3);
               if (done) return;
               currentNonceValue = await getCurrentNonceValue();
               if (done) return;
@@ -82567,7 +82567,7 @@ Message: ${transactionMessage}.
                 break;
               }
               if (status.context.slot < (outcome.slotInWhichNonceDidAdvance ?? minContextSlot)) {
-                await sleep2(400);
+                await sleep3(400);
                 continue;
               }
               signatureStatus = status;
@@ -83639,7 +83639,7 @@ Message: ${transactionMessage}.
       async _blockhashWithExpiryBlockHeight(disableCache) {
         if (!disableCache) {
           while (this._pollingBlockhash) {
-            await sleep2(100);
+            await sleep3(100);
           }
           const timeSinceFetch = Date.now() - this._blockhashInfo.lastFetch;
           const expired = timeSinceFetch >= BLOCKHASH_CACHE_TIMEOUT_MS;
@@ -83669,7 +83669,7 @@ Message: ${transactionMessage}.
               };
               return latestBlockhash;
             }
-            await sleep2(MS_PER_SLOT / 2);
+            await sleep3(MS_PER_SLOT / 2);
           }
           throw new Error(`Unable to obtain a new blockhash after ${Date.now() - startTime}ms`);
         } finally {
@@ -86606,6 +86606,97 @@ var import_cors = __toESM(require_lib3());
 var import_node_crypto5 = require("node:crypto");
 var import_web32 = __toESM(require_index_cjs());
 
+// src/rpc.ts
+var QUOTA_RE = /max usage|credits|quota|exceeded your/i;
+function createFallbackFetch(o) {
+  const base = o.fetchImpl ?? ((input, init) => fetch(input, init));
+  const now = o.now ?? Date.now;
+  const log = o.log ?? ((m) => console.warn(m));
+  const quotaHold = o.quotaHoldMs ?? 30 * 6e4;
+  const rateHold = o.rateHoldMs ?? 6e4;
+  const enabled = !!o.fallback && o.fallback !== o.primary;
+  let backupUntil = 0;
+  let checkedAt = 0;
+  let checkOk = false;
+  async function backupIsSafe() {
+    if (checkOk) return true;
+    if (checkedAt && now() - checkedAt < 6e4) return false;
+    checkedAt = now();
+    try {
+      const r = await base(o.fallback, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getGenesisHash" })
+      });
+      const j = await r.json();
+      checkOk = j?.result === o.expectedGenesis;
+      if (!checkOk) log("Backup RPC is not on the expected cluster; staying on the main RPC");
+    } catch {
+      checkOk = false;
+    }
+    return checkOk;
+  }
+  const fetchFn = async (input, init) => {
+    if (!enabled) return base(input, init);
+    if (now() < backupUntil) return base(o.fallback, init);
+    const res = await base(input, init);
+    if (res.status !== 429) return res;
+    const text = await res.clone().text().catch(() => "");
+    if (!await backupIsSafe()) return res;
+    const quota = QUOTA_RE.test(text);
+    backupUntil = now() + (quota ? quotaHold : rateHold);
+    log(quota ? "Main RPC is out of credits (429); using the backup RPC for 30 minutes" : "Main RPC is rate limiting (429); using the backup RPC for 1 minute");
+    return base(o.fallback, init);
+  };
+  return {
+    fetch: fetchFn,
+    /** True while requests are being sent to the backup. */
+    get onBackup() {
+      return enabled && now() < backupUntil;
+    }
+  };
+}
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function sendAndConfirm(conn2, tx, signers, opts = {}) {
+  const pollMs = opts.pollMs ?? 800;
+  const timeoutMs = opts.timeoutMs ?? 45e3;
+  const { blockhash, lastValidBlockHeight } = await conn2.getLatestBlockhash("confirmed");
+  tx.recentBlockhash = blockhash;
+  if (!tx.feePayer) tx.feePayer = signers[0].publicKey;
+  tx.sign(...signers);
+  const sig = await conn2.sendRawTransaction(tx.serialize(), { preflightCommitment: "confirmed" });
+  const started = Date.now();
+  for (let i = 0; ; i++) {
+    await sleep(pollMs);
+    const st = (await conn2.getSignatureStatuses([sig])).value[0];
+    if (st?.err) throw new Error(`Transaction ${sig} failed: ${JSON.stringify(st.err)}`);
+    if (st && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return sig;
+    if (i % 4 === 3 && await conn2.getBlockHeight("confirmed") > lastValidBlockHeight) {
+      throw new Error(`Transaction ${sig} expired: block height exceeded`);
+    }
+    if (Date.now() - started > timeoutMs) throw new Error(`Transaction ${sig} timed out waiting for confirmation`);
+  }
+}
+var Lru = class {
+  constructor(max) {
+    this.max = max;
+  }
+  m = /* @__PURE__ */ new Map();
+  get(k) {
+    const v = this.m.get(k);
+    if (v !== void 0) {
+      this.m.delete(k);
+      this.m.set(k, v);
+    }
+    return v;
+  }
+  set(k, v) {
+    this.m.delete(k);
+    this.m.set(k, v);
+    if (this.m.size > this.max) this.m.delete(this.m.keys().next().value);
+  }
+};
+
 // ../../packages/core/src/tables.ts
 var WHEEL = [[152, 122, 0, 122, 152, 122, 0, 122, 152, 122, 0, 122, 152, 122, 0, 122, 152, 122, 0, 122, 152, 122, 0, 122], [0, 149, 0, 149, 0, 297, 0, 149, 0, 149, 0, 297, 0, 149, 0, 149, 0, 297, 0, 149, 0, 149, 0, 297], [0, 0, 188, 0, 625, 0, 0, 188, 0, 0, 0, 188, 0, 0, 188, 0, 625, 0, 0, 188, 0, 0, 188, 0]];
 var PLINKO_ROWS = [8, 10, 12, 14, 16];
@@ -87685,10 +87776,21 @@ function loadSecrets() {
   }
 }
 var secrets = loadSecrets();
-var conn = new import_web32.Connection(RPC, "confirmed");
 var FALLBACK_RPC = (env("SOLANA_RPC_FALLBACK_URL", CLUSTER === "devnet" ? "https://api.devnet.solana.com" : "") || "").trim();
-var onFallback = false;
-var isQuotaError = (e) => /\b429\b|max usage|too many requests/i.test(String(e?.message ?? e));
+var rpc = createFallbackFetch({ primary: RPC, fallback: FALLBACK_RPC, expectedGenesis: GENESIS[CLUSTER] ?? "" });
+var conn = new import_web32.Connection(RPC, { commitment: "confirmed", fetch: rpc.fetch, disableRetryOnRateLimit: true });
+var sendAndConfirmTransaction = (c, tx, signers, _o) => sendAndConfirm(c, tx, signers);
+var txLogs = new Lru(2e3);
+async function getTxCached(sig) {
+  const hit = txLogs.get(sig);
+  if (hit) return hit;
+  const t = await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+  if (!t) return null;
+  const v = { logMessages: t.meta?.logMessages ?? [], blockTime: t.blockTime ?? null, err: t.meta?.err ?? null };
+  txLogs.set(sig, v);
+  return v;
+}
+var cache2 = (res, seconds, swr = seconds * 5) => res.setHeader("Cache-Control", `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${swr}`);
 var oh = new OpenHouse(PROGRAM?.trim() || void 0);
 var seedFor = (index) => {
   const b = Buffer.alloc(8);
@@ -87738,7 +87840,7 @@ async function sendSettleResilient(wallet, buildTx) {
     }
     try {
       const tx = await buildTx();
-      const sig = await (0, import_web32.sendAndConfirmTransaction)(conn, tx, [secrets.kp], { commitment: "confirmed" });
+      const sig = await sendAndConfirmTransaction(conn, tx, [secrets.kp], { commitment: "confirmed" });
       return { sig, alreadySettled: false };
     } catch (e) {
       lastErr = e;
@@ -87770,14 +87872,10 @@ var pk = (v) => {
 };
 var fail = (res, code, error) => res.status(code).json({ ok: false, error });
 var wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch((e) => {
-  noteRpcError(e);
   console.error(e);
   fail(res, 500, explainError(e));
 });
 var clusterOk = false;
-function noteRpcError(e) {
-  if (!onFallback && FALLBACK_RPC && isQuotaError(e)) clusterOk = false;
-}
 app.use((req, res, next) => {
   if (req.path === "/health" || req.path === "/api/health") return next();
   if (!secrets) return fail(res, 503, "Settler is not configured");
@@ -87785,20 +87883,9 @@ app.use((req, res, next) => {
 });
 app.use(wrap(async (req, res, next) => {
   if (clusterOk || req.path === "/health" || req.path === "/api/health") return next();
-  let g;
-  try {
-    g = await conn.getGenesisHash();
-  } catch (e) {
-    if (onFallback || !FALLBACK_RPC || FALLBACK_RPC === RPC || !isQuotaError(e)) throw e;
-    const alt = new import_web32.Connection(FALLBACK_RPC, "confirmed");
-    if (await alt.getGenesisHash() !== GENESIS[CLUSTER]) return fail(res, 503, `Backup RPC is not on ${CLUSTER}, refusing to sign`);
-    console.warn("Main RPC is out of quota (429); using the backup RPC until this instance restarts");
-    conn = alt;
-    onFallback = true;
-    g = GENESIS[CLUSTER];
-  }
+  const g = await conn.getGenesisHash();
   if (g !== GENESIS[CLUSTER]) return fail(res, 503, `RPC is not on ${CLUSTER}, refusing to sign`);
-  clusterOk = true;
+  clusterOk = !rpc.onBackup;
   next();
 }));
 app.get(["/health", "/api/health"], (_q, res) => res.json({ ok: true, configured: !!secrets, cluster: CLUSTER, program: PROGRAM || null }));
@@ -87806,7 +87893,8 @@ app.get(["/chain/info", "/api/chain/info"], wrap(async (_q, res) => {
   const [cfg, bal] = await Promise.all([conn.getAccountInfo(oh.config()), conn.getBalance(secrets.kp.publicKey)]);
   if (!cfg) return fail(res, 404, "Program is not initialised on this cluster");
   const c = decodeConfig(cfg.data);
-  res.json({ ok: true, program: PROGRAM, settler: secrets.kp.publicKey.toBase58(), settlerMatchesConfig: c.settler.equals(secrets.kp.publicKey), settlerLamports: bal, paused: c.paused, minBet: c.minBet.toString(), kBps: c.kBps });
+  cache2(res, 30);
+  res.json({ ok: true, rpc: rpc.onBackup ? "backup" : "main", program: PROGRAM, settler: secrets.kp.publicKey.toBase58(), settlerMatchesConfig: c.settler.equals(secrets.kp.publicKey), settlerLamports: bal, paused: c.paused, minBet: c.minBet.toString(), kBps: c.kBps });
 }));
 app.post(["/seed/next", "/api/seed/next"], wrap(async (req, res) => {
   const wallet = pk(req.body?.wallet);
@@ -87825,7 +87913,7 @@ app.post(["/seed/next", "/api/seed/next"], wrap(async (req, res) => {
   const index = (0, import_node_crypto5.randomBytes)(8).readBigUInt64LE();
   const hash = sha(seedFor(index));
   const ix = await oh.commitSeed(secrets.kp.publicKey, hash, index);
-  const sig = await (0, import_web32.sendAndConfirmTransaction)(conn, new import_web32.Transaction().add(ix), [secrets.kp], { commitment: "confirmed" });
+  const sig = await sendAndConfirmTransaction(conn, new import_web32.Transaction().add(ix), [secrets.kp], { commitment: "confirmed" });
   res.json({ ok: true, seedHash: hex(hash), index: index.toString(), tx: sig });
 }));
 app.post(["/bet/settle", "/api/bet/settle"], wrap(async (req, res) => {
@@ -87905,53 +87993,47 @@ app.post(["/bet/force-settle", "/api/bet/force-settle"], wrap(async (req, res) =
 app.get(["/bets", "/api/bets"], wrap(async (req, res) => {
   const wallet = pk(req.query.wallet);
   if (!wallet) return fail(res, 400, "wallet is required");
+  if (limited("bets:" + (req.ip || "anon"), 30, 6e4)) return fail(res, 429, "Too many requests");
   const sigs = await conn.getSignaturesForAddress(oh.player(wallet), { limit: 25 });
   const out = [];
   for (const s of sigs) {
     if (s.err) continue;
-    const t = await conn.getTransaction(s.signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
-    for (const e of await parseSettled(t?.meta?.logMessages ?? []))
+    const t = await getTxCached(s.signature);
+    for (const e of await parseSettled(t?.logMessages ?? []))
       if (e.player === wallet.toBase58())
         out.push({ tx: s.signature, time: s.blockTime, game: e.gameId, amount: e.amount.toString(), payout: e.payout.toString(), nonce: e.nonce.toString(), serverSeed: hex(e.serverSeed), serverSeedHash: hex(e.serverSeedHash), clientSeed: hex(e.clientSeed), params: hex(e.params) });
   }
+  cache2(res, 30);
   res.json({ ok: true, bets: out });
 }));
 var BASE58_SIG_RE = /^[1-9A-HJ-NP-Za-km-z]{64,88}$/;
-async function getTxWithRetry(sig) {
-  try {
-    return await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
-  } catch (e) {
-    if (String(e?.message || e).includes("429")) {
-      await sleep(700);
-      return await conn.getTransaction(sig, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
-    }
-    throw e;
-  }
-}
 app.get(["/rpc/tx", "/api/rpc/tx"], wrap(async (req, res) => {
   const sig = String(req.query.sig || "").trim();
   if (!BASE58_SIG_RE.test(sig)) return fail(res, 400, "Invalid base58 signature");
   if (limited("rpc_tx:" + (req.ip || "anon"), 30, 6e4)) return fail(res, 429, "Too many requests");
-  const t = await getTxWithRetry(sig);
+  const t = await getTxCached(sig);
   if (!t) return fail(res, 404, "Transaction not found");
-  res.json({ ok: true, logMessages: t.meta?.logMessages ?? [], blockTime: t.blockTime ?? null, err: t.meta?.err ?? null });
+  res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, immutable");
+  res.json({ ok: true, logMessages: t.logMessages, blockTime: t.blockTime, err: t.err });
 }));
+var FEED_N = 40;
 var _feedCache = null;
 app.get(["/feed", "/api/feed"], wrap(async (req, res) => {
   if (limited("feed:" + (req.ip || "anon"), 30, 6e4)) return fail(res, 429, "Too many requests");
-  const limit = Math.min(40, Math.max(1, parseInt(String(req.query.limit || "30"), 10) || 30));
-  if (_feedCache && Date.now() - _feedCache.at < 2e4) {
+  const limit = Math.min(FEED_N, Math.max(1, parseInt(String(req.query.limit || "30"), 10) || 30));
+  cache2(res, 60);
+  if (_feedCache && Date.now() - _feedCache.at < 6e4) {
     return res.json({ ok: true, events: _feedCache.events.slice(0, limit), cached: true });
   }
-  const sigs = await conn.getSignaturesForAddress(oh.vault(), { limit });
+  const sigs = await conn.getSignaturesForAddress(oh.vault(), { limit: FEED_N });
   const okSigs = sigs.filter((s) => !s.err);
   const events = [];
   for (let i = 0; i < okSigs.length; i += 5) {
     const batch = okSigs.slice(i, i + 5);
-    const txs = await Promise.all(batch.map((s) => getTxWithRetry(s.signature).catch(() => null)));
+    const txs = await Promise.all(batch.map((s) => getTxCached(s.signature).catch(() => null)));
     for (let j = 0; j < batch.length; j++) {
       const t = txs[j];
-      const logs = t?.meta?.logMessages;
+      const logs = t?.logMessages;
       if (!logs) continue;
       for (const e of await parseSettled(logs)) {
         events.push({
@@ -87971,6 +88053,7 @@ app.get(["/feed", "/api/feed"], wrap(async (req, res) => {
 }));
 var _solPriceCache = null;
 app.get(["/price/sol", "/api/price/sol"], wrap(async (_req, res) => {
+  cache2(res, 60);
   if (_solPriceCache && Date.now() - _solPriceCache.at < 6e4) {
     return res.json(_solPriceCache);
   }
@@ -88001,7 +88084,7 @@ app.get(["/price/sol", "/api/price/sol"], wrap(async (_req, res) => {
   }
   return fail(res, 503, "Unable to fetch SOL price from Pyth or CoinGecko");
 }));
-var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
 function computeRunningMult(game, params, outcome, amount) {
   if (outcome.payout > 0n && amount > 0n) {
     return Number(outcome.payout * 10000n / amount) / 1e4;
@@ -88159,7 +88242,7 @@ app.post(["/bet/step", "/api/bet/step"], wrap(async (req, res) => {
   if (!isMultistepGame(p.open.gameId)) return fail(res, 400, "Not a multi-step game");
   if (p.open.actionCount < expectActions) {
     for (let i = 0; i < 10; i++) {
-      await sleep(1e3);
+      await sleep2(1e3);
       plAcc = await conn.getAccountInfo(playerPda, "confirmed");
       if (!plAcc) return fail(res, 404, "No player account");
       p = decodePlayer(plAcc.data);
@@ -88233,7 +88316,13 @@ app.post(["/bet/step", "/api/bet/step"], wrap(async (req, res) => {
 app.all(["/admin/settle-open", "/api/admin/settle-open"], wrap(async (req, res) => {
   if (req.method !== "GET" && req.method !== "POST") return fail(res, 405, "Method not allowed");
   if (!isAuthorizedCron(req.headers.authorization)) return fail(res, 401, "Not allowed");
-  const accs = await conn.getProgramAccounts(oh.programId, { filters: [{ dataSize: PLAYER_SIZE }] });
+  const accs = await conn.getProgramAccounts(oh.programId, {
+    filters: [
+      { dataSize: PLAYER_SIZE },
+      { memcmp: { offset: 160, bytes: "2" } }
+      /* base58 of the single byte 1 */
+    ]
+  });
   const now = Math.floor(Date.now() / 1e3);
   let scanned = 0, settled = 0, forceSettled = 0, errors = 0;
   for (const a of accs) {
@@ -88268,24 +88357,23 @@ app.all(["/admin/settle-open", "/api/admin/settle-open"], wrap(async (req, res) 
       if (outcome.finished) {
         const ix = await oh.settleBet(secrets.kp.publicKey, p.wallet, o.serverSeedHash, seed, 0n);
         const tx = new import_web32.Transaction().add(import_web32.ComputeBudgetProgram.setComputeUnitLimit({ units: 4e5 }), ix);
-        await (0, import_web32.sendAndConfirmTransaction)(conn, tx, [secrets.kp], { commitment: "confirmed" });
+        await sendAndConfirmTransaction(conn, tx, [secrets.kp], { commitment: "confirmed" });
         settled++;
       } else {
         const refTime = o.actionCount > 0 ? Number(o.lastActionAt) : Number(o.createdAt);
         if (now >= refTime + 600) {
           const ix = await oh.forceSettle(secrets.kp.publicKey, secrets.kp.publicKey, p.wallet, o.serverSeedHash, seed);
           const tx = new import_web32.Transaction().add(import_web32.ComputeBudgetProgram.setComputeUnitLimit({ units: 4e5 }), ix);
-          await (0, import_web32.sendAndConfirmTransaction)(conn, tx, [secrets.kp], { commitment: "confirmed" });
+          await sendAndConfirmTransaction(conn, tx, [secrets.kp], { commitment: "confirmed" });
           forceSettled++;
         }
       }
     } catch (e) {
-      noteRpcError(e);
       console.error("settle-open error", explainError(e));
       errors++;
     }
   }
-  res.json({ ok: true, scanned, settled, forceSettled, errors });
+  res.json({ ok: true, scanned, settled, forceSettled, errors, rpc: rpc.onBackup ? "backup" : "main" });
 }));
 function isAuthorizedCron(authHeader) {
   const given = Buffer.from(String(authHeader ?? ""));
@@ -88299,7 +88387,9 @@ function isAuthorizedCron(authHeader) {
 app.all(["/admin/sweep", "/api/admin/sweep"], wrap(async (req, res) => {
   if (req.method !== "GET" && req.method !== "POST") return fail(res, 405, "Method not allowed");
   if (!isAuthorizedCron(req.headers.authorization)) return fail(res, 401, "Not allowed");
-  const accs = await conn.getProgramAccounts(oh.programId, { filters: [{ dataSize: 90 }] });
+  const accs = await conn.getProgramAccounts(oh.programId, {
+    filters: [{ dataSize: 90 }, { memcmp: { offset: 8, bytes: secrets.kp.publicKey.toBase58() } }]
+  });
   const now = Math.floor(Date.now() / 1e3);
   let reclaimed = 0;
   for (const a of accs) {
@@ -88313,7 +88403,7 @@ app.all(["/admin/sweep", "/api/admin/sweep"], wrap(async (req, res) => {
     if (!(c.used || now >= Number(c.committedAt) + 86400)) continue;
     try {
       const ix = await oh.reclaimCommitment(secrets.kp.publicKey, c.seedHash);
-      await (0, import_web32.sendAndConfirmTransaction)(conn, new import_web32.Transaction().add(ix), [secrets.kp], { commitment: "confirmed" });
+      await sendAndConfirmTransaction(conn, new import_web32.Transaction().add(ix), [secrets.kp], { commitment: "confirmed" });
       reclaimed++;
     } catch (e) {
       console.error("reclaim failed", explainError(e));
